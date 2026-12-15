@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}{{ movie.title }} | BookYourShow{% endblock %}
+
+{% block content %}
+<a href="{% url 'booking:home' %}" class="back-link">&larr; Back to all movies</a>
+
+<section class="movie-hero">
+  <div>
+    {% if movie.display_poster_url %}
+      <img src="{{ movie.display_poster_url }}" alt="{{ movie.title }} poster" class="movie-hero-poster">
+    {% else %}
+      <div class="movie-hero-poster" style="display:flex;align-items:center;justify-content:center;background:var(--bg-secondary);color:var(--text-muted);">
+        No Poster
+      </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <h1 class="hero-title">{{ movie.title }}</h1>
+    <div class="tag-row">
+      <span class="tag tag-gold">&#9733; {{ movie.rating }} / 10</span>
+      <span class="tag">{{ movie.genre }}</span>
+      <span class="tag">{{ movie.duration_formatted }} ({{ movie.duration_mins }} mins)</span>
+      <span class="tag">{{ movie.language }}</span>
+      <span class="tag">Released {{ movie.release_date|date:"M d, Y" }}</span>
+    </div>
+    <p style="color: var(--text-secondary); font-size: 1.02rem; max-width: 65ch;">
+      {{ movie.description }}
+    </p>
+  </div>
+</section>
+
+<section>
+  <h2 class="section-heading">Available Showtimes</h2>
+
+  {% if schedule %}
+    {% for day in schedule %}
+      <div class="date-group">
+        <h3 class="date-heading">{{ day.date|date:"l, M d, Y" }}</h3>
+        {% for entry in day.theaters %}
+          <div class="theater-row">
+            <div>
+              <div class="theater-name">{{ entry.theater.name }}</div>
+              <div class="theater-city">{{ entry.theater.city }}</div>
+            </div>
+            <div class="showtime-list">
+              {% for showtime in entry.showtimes %}
+                <a href="{% url 'booking:seat_selection' showtime.id %}" class="showtime-pill">
+                  <span class="showtime-time">{{ showtime.show_time|time:"h:i A" }}</span>
+                  <span class="showtime-price">&#8377;{{ showtime.ticket_price }} &bull; {{ showtime.available_seat_count }} left</span>
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">
+      <p>No upcoming showtimes are scheduled for this movie right now.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

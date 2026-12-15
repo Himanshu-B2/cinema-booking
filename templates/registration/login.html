@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Login | BookYourShow{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <h1 style="margin:0 0 0.4rem;">Welcome Back</h1>
+  <p style="margin:0 0 1.4rem;color:var(--text-secondary);">Sign in to confirm seats and manage your tickets.</p>
+
+  {% if form.non_field_errors %}
+    <div class="alert alert-error" style="margin-bottom:1rem;">
+      {{ form.non_field_errors }}
+    </div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    {% if next %}
+      <input type="hidden" name="next" value="{{ next }}">
+    {% endif %}
+
+    <div class="form-group">
+      <label class="form-label" for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+      {{ form.username }}
+      {% if form.username.errors %}
+        <ul class="form-errors">{% for err in form.username.errors %}<li>{{ err }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+      {{ form.password }}
+      {% if form.password.errors %}
+        <ul class="form-errors">{% for err in form.password.errors %}<li>{{ err }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%;margin-top:0.5rem;">Login</button>
+  </form>
+
+  <p style="margin:1.25rem 0 0;text-align:center;color:var(--text-secondary);font-size:0.9rem;">
+    New to BookYourShow?
+    <a href="{% url 'booking:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}" style="color:var(--accent-red);font-weight:600;">
+      Create an account
+    </a>
+  </p>
+</div>
+{% endblock %}

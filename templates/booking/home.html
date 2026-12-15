@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Now Showing | BookYourShow{% endblock %}
+
+{% block content %}
+<section class="hero-header">
+  <div>
+    <h1 class="hero-title">Now Showing in Theaters</h1>
+    <p class="hero-subtitle">
+      Browse the latest releases, explore showtimes across top multiplexes, and lock in your favorite seats in seconds.
+    </p>
+  </div>
+
+  <form method="get" action="{% url 'booking:home' %}" class="filter-bar">
+    <input
+      type="search"
+      name="q"
+      value="{{ query }}"
+      placeholder="Search movies by title, keyword, or language..."
+      class="search-input"
+      aria-label="Search movies"
+    >
+    <select name="genre" class="genre-select" aria-label="Filter by genre">
+      <option value="">All Genres</option>
+      {% for genre in genres %}
+        <option value="{{ genre }}" {% if selected_genre|lower == genre|lower %}selected{% endif %}>
+          {{ genre }}
+        </option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-primary">Filter</button>
+    {% if query or selected_genre %}
+      <a href="{% url 'booking:home' %}" class="btn btn-secondary">Reset</a>
+    {% endif %}
+  </form>
+
+  <div class="genre-pills">
+    <a href="{% url 'booking:home' %}{% if query %}?q={{ query|urlencode }}{% endif %}" class="genre-pill {% if not selected_genre %}active{% endif %}">
+      All
+    </a>
+    {% for genre in genres %}
+      <a
+        href="{% url 'booking:home' %}?genre={{ genre|urlencode }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
+        class="genre-pill {% if selected_genre|lower == genre|lower %}active{% endif %}"
+      >
+        {{ genre }}
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+{% if movies %}
+  <section class="movie-grid">
+    {% for movie in movies %}
+      <article class="movie-card">
+        <a href="{% url 'booking:movie_detail' movie.id %}" class="poster-wrap">
+          {% if movie.display_poster_url %}
+            <img src="{{ movie.display_poster_url }}" alt="{{ movie.title }} poster" class="poster-img">
+          {% else %}
+            <div class="poster-img" style="display:flex;align-items:center;justify-content:center;color:var(--text-muted);">
+              No Poster
+            </div>
+          {% endif %}
+          <span class="rating-badge">&#9733; {{ movie.rating }}</span>
+        </a>
+
+        <div class="movie-card-body">
+          <h2 class="movie-title">
+            <a href="{% url 'booking:movie_detail' movie.id %}">{{ movie.title }}</a>
+          </h2>
+          <div class="movie-meta">
+            <span>{{ movie.genre }}</span>
+            <span>&bull;</span>
+            <span>{{ movie.duration_formatted }}</span>
+            <span>&bull;</span>
+            <span>{{ movie.language }}</span>
+          </div>
+          <div class="movie-card-actions">
+            <a href="{% url 'booking:movie_detail' movie.id %}" class="btn btn-primary">
+              View Showtimes
+            </a>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </section>
+{% else %}
+  <div class="empty-state">
+    <h3>No movies matched your filter</h3>
+    <p>Try clearing your search or choosing a different genre.</p>
+    <a href="{% url 'booking:home' %}" class="btn btn-secondary">Show All Movies</a>
+  </div>
+{% endif %}
+{% endblock %}

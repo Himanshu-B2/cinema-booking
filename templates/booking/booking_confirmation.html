@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Ticket {{ booking.booking_reference }} | BookYourShow{% endblock %}
+
+{% block content %}
+<div class="ticket-card">
+  <div class="ticket-header">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;">
+      <div>
+        <div class="detail-label">BookYourShow E-Ticket &bull; Booking Reference</div>
+        <h1 style="margin:0.2rem 0 0;font-size:1.7rem;letter-spacing:0.04em;">
+          {{ booking.booking_reference }}
+        </h1>
+      </div>
+      <span class="status-badge {% if booking.status == 'Confirmed' %}status-confirmed{% else %}status-cancelled{% endif %}">
+        {{ booking.status }}
+      </span>
+    </div>
+  </div>
+
+  <div class="ticket-body">
+    <div class="ticket-grid">
+      <div>
+        <div class="detail-label">Movie</div>
+        <div class="detail-value">{{ booking.showtime.movie.title }}</div>
+      </div>
+      <div>
+        <div class="detail-label">Theater</div>
+        <div class="detail-value">{{ booking.showtime.theater.name }} ({{ booking.showtime.theater.city }})</div>
+      </div>
+      <div>
+        <div class="detail-label">Showtime</div>
+        <div class="detail-value">
+          {{ booking.showtime.show_date|date:"D, M d, Y" }} &bull; {{ booking.showtime.show_time|time:"h:i A" }}
+        </div>
+      </div>
+      <div>
+        <div class="detail-label">Seats</div>
+        <div class="detail-value" style="color: var(--success);">{{ booking.seats }}</div>
+      </div>
+      <div>
+        <div class="detail-label">Total Paid</div>
+        <div class="detail-value">&#8377;{{ booking.total_amount }}</div>
+        <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.15rem;">
+          Tickets &#8377;{{ ticket_subtotal|floatformat:2 }} + Fee &#8377;{{ convenience_fee|floatformat:2 }}
+        </div>
+      </div>
+      <div>
+        <div class="detail-label">Payment Method</div>
+        <div class="detail-value">{{ booking.payment_method }}</div>
+      </div>
+      <div>
+        <div class="detail-label">Transaction ID</div>
+        <div class="detail-value" style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.94rem;">
+          {{ booking.transaction_id }}
+        </div>
+      </div>
+      <div>
+        <div class="detail-label">Booked On</div>
+        <div class="detail-value">{{ booking.booking_time|date:"M d, Y h:i A" }}</div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;">
+      <a href="{% url 'booking:my_bookings' %}" class="btn btn-primary">View My Bookings</a>
+      <a href="{% url 'booking:home' %}" class="btn btn-secondary">Browse More Movies</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Select Seats - {{ showtime.movie.title }} | BookYourShow{% endblock %}
+
+{% block content %}
+<a href="{% url 'booking:movie_detail' showtime.movie.id %}" class="back-link">
+  &larr; Back to {{ showtime.movie.title }} showtimes
+</a>
+
+<section class="seat-page-header">
+  <div>
+    <h1 class="hero-title" style="font-size: 1.55rem;">{{ showtime.movie.title }}</h1>
+    <p style="margin: 0.25rem 0 0; color: var(--text-secondary);">
+      {{ showtime.theater.name }} ({{ showtime.theater.city }}) &bull;
+      {{ showtime.show_date|date:"D, M d, Y" }} at {{ showtime.show_time|time:"h:i A" }}
+    </p>
+  </div>
+  <div class="tag tag-gold" style="font-size: 0.92rem;">
+    &#8377;{{ showtime.ticket_price }} / seat
+  </div>
+</section>
+
+<div
+  id="seat-selector-app"
+  class="hall-panel"
+  data-api-url="{% url 'booking:booked_seats_api' showtime.id %}"
+  data-ticket-price="{{ showtime.ticket_price }}"
+>
+  <div class="screen-wrapper">
+    <div class="screen-bar"></div>
+    <div class="screen-label">Screen This Way</div>
+  </div>
+
+  <div class="seat-grid-scroll">
+    <div class="seat-grid" role="group" aria-label="Cinema seat layout">
+      {% for row in rows %}
+        <div class="seat-row">
+          <span class="row-label">{{ row }}</span>
+          {% for num in seat_numbers %}
+            {% with num_str=num|stringformat:"s" %}
+              {% with seat_code=row|add:num_str %}
+                <button
+                  type="button"
+                  class="seat {% if seat_code in booked_seats %}seat-booked{% endif %} {% if num == 4 %}seat-aisle-after{% endif %}"
+                  data-seat="{{ seat_code }}"
+                  {% if seat_code in booked_seats %}disabled aria-disabled="true" title="{{ seat_code }} - Already Booked"{% else %}title="Seat {{ seat_code }}"{% endif %}
+                >
+                  {{ seat_code }}
+                </button>
+              {% endwith %}
+            {% endwith %}
+          {% endfor %}
+          <span class="row-label">{{ row }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="seat-legend">
+    <span class="legend-item"><span class="legend-box"></span> Available</span>
+    <span class="legend-item"><span class="legend-box selected"></span> Selected</span>
+    <span class="legend-item"><span class="legend-box booked"></span> Already Booked</span>
+  </div>
+</div>
+
+<form method="get" action="{% url 'booking:checkout' showtime.id %}" class="booking-summary-bar">
+  <input type="hidden" name="seats" id="selected-seats-input" value="">
+
+  <div class="summary-stats">
+    <div>
+      <div class="summary-label">Selected Seats</div>
+      <div class="summary-value" id="selected-seats-display">None</div>
+    </div>
+    <div>
+      <div class="summary-label">Tickets</div>
+      <div class="summary-value" id="seat-count-display">0</div>
+    </div>
+    <div>
+      <div class="summary-label">Ticket Subtotal</div>
+      <div class="summary-value" id="total-price-display">&#8377;0.00</div>
+    </div>
+  </div>
+
+  <div>
+    <button type="submit" id="confirm-booking-btn" class="btn btn-primary" disabled>
+      {% if user.is_authenticated %}
+        Proceed to Checkout
+      {% else %}
+        Login &amp; Proceed to Checkout
+      {% endif %}
+    </button>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/seat_selection.js' %}"></script>
+{% endblock %}

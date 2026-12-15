@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookings | BookYourShow{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem;">
+  <div>
+    <h1 class="hero-title" style="font-size: 1.9rem;">My Bookings</h1>
+    <p class="hero-subtitle">Manage your upcoming and past cinema tickets.</p>
+  </div>
+  <a href="{% url 'booking:home' %}" class="btn btn-primary">Book Another Movie</a>
+</div>
+
+{% if bookings %}
+  <div class="bookings-list">
+    {% for booking in bookings %}
+      <article class="booking-item">
+        <div style="display:grid;gap:0.35rem;">
+          <div style="display:flex;align-items:center;flex-wrap:wrap;gap:0.65rem;">
+            <strong style="font-size:1.1rem;">{{ booking.showtime.movie.title }}</strong>
+            <span class="status-badge {% if booking.status == 'Confirmed' %}status-confirmed{% else %}status-cancelled{% endif %}">
+              {{ booking.status }}
+            </span>
+            <span style="color:var(--text-muted);font-size:0.85rem;">Ref: {{ booking.booking_reference }}</span>
+          </div>
+          <div style="color:var(--text-secondary);font-size:0.92rem;">
+            {{ booking.showtime.theater.name }} ({{ booking.showtime.theater.city }}) &bull;
+            {{ booking.showtime.show_date|date:"D, M d, Y" }} at {{ booking.showtime.show_time|time:"h:i A" }}
+          </div>
+          <div style="font-size:0.92rem;">
+            Seats: <strong>{{ booking.seats }}</strong> &bull;
+            Total: <strong>&#8377;{{ booking.total_amount }}</strong> &bull;
+            Paid via <strong>{{ booking.payment_method }}</strong>
+            {% if booking.transaction_id %}
+              <span style="color:var(--text-muted);font-size:0.84rem;">({{ booking.transaction_id }})</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
+          <a href="{% url 'booking:booking_confirmation' booking.booking_reference %}" class="btn btn-secondary btn-sm">
+            View Ticket
+          </a>
+          {% if booking.status == 'Confirmed' %}
+            <form method="post" action="{% url 'booking:cancel_booking' booking.booking_reference %}" onsubmit="return confirm('Cancel booking {{ booking.booking_reference }}?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-danger-outline btn-sm">Cancel Booking</button>
+            </form>
+          {% endif %}
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h3>No bookings yet</h3>
+    <p>Pick a movie and select your seats to get started.</p>
+    <a href="{% url 'booking:home' %}" class="btn btn-primary">Explore Movies</a>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account | BookYourShow{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <h1 style="margin:0 0 0.4rem;">Create Account</h1>
+  <p style="margin:0 0 1.4rem;color:var(--text-secondary);">Join BookYourShow to book tickets in seconds.</p>
+
+  {% if form.non_field_errors %}
+    <div class="alert alert-error" style="margin-bottom:1rem;">
+      {{ form.non_field_errors }}
+    </div>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    {% if next %}
+      <input type="hidden" name="next" value="{{ next }}">
+    {% endif %}
+
+    {% for field in form %}
+      <div class="form-group">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+          <div class="form-help">{{ field.help_text|safe }}</div>
+        {% endif %}
+        {% if field.errors %}
+          <ul class="form-errors">{% for err in field.errors %}<li>{{ err }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    <button type="submit" class="btn btn-primary" style="width:100%;margin-top:0.5rem;">Sign Up</button>
+  </form>
+
+  <p style="margin:1.25rem 0 0;text-align:center;color:var(--text-secondary);font-size:0.9rem;">
+    Already have an account?
+    <a href="{% url 'booking:login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" style="color:var(--accent-red);font-weight:600;">
+      Login
+    </a>
+  </p>
+</div>
+{% endblock %}

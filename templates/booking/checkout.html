@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Checkout - {{ showtime.movie.title }} | BookYourShow{% endblock %}
+
+{% block content %}
+<a href="{% url 'booking:seat_selection' showtime.id %}" class="back-link">
+  &larr; Change seats
+</a>
+
+<div class="checkout-steps" aria-label="Booking progress">
+  <span class="checkout-step done">&#10003; 1. Select Seats</span>
+  <span>&rsaquo;</span>
+  <span class="checkout-step active">2. Payment Checkout</span>
+  <span>&rsaquo;</span>
+  <span class="checkout-step">3. Ticket Confirmation</span>
+</div>
+
+<div class="checkout-layout">
+  <!-- Left Column: Payment Options -->
+  <section class="checkout-card" aria-labelledby="payment-heading">
+    <h1 id="payment-heading" class="hero-title" style="font-size: 1.55rem; margin-bottom: 0.3rem;">
+      Complete Your Payment
+    </h1>
+    <p style="margin: 0 0 1.4rem; color: var(--text-secondary); font-size: 0.95rem;">
+      Choose a payment method below to confirm your seats instantly.
+    </p>
+
+    {% if payment_error %}
+      <div class="alert alert-error" style="margin-bottom: 1.25rem;" role="alert">
+        {{ payment_error }}
+      </div>
+    {% endif %}
+
+    <div id="checkout-client-error" class="alert alert-error" style="margin-bottom: 1.25rem;" role="alert" hidden></div>
+
+    <div class="payment-tabs" role="tablist" aria-label="Payment methods">
+      <button
+        type="button"
+        class="payment-tab {% if selected_payment_method == 'UPI' %}active{% endif %}"
+        data-method="UPI"
+        role="tab"
+        aria-selected="{% if selected_payment_method == 'UPI' %}true{% else %}false{% endif %}"
+      >
+        <span>UPI</span>
+        <span class="payment-tab-sub">GPay, PhonePe, Paytm</span>
+      </button>
+      <button
+        type="button"
+        class="payment-tab {% if selected_payment_method == 'Card' %}active{% endif %}"
+        data-method="Card"
+        role="tab"
+        aria-selected="{% if selected_payment_method == 'Card' %}true{% else %}false{% endif %}"
+      >
+        <span>Credit / Debit Card</span>
+        <span class="payment-tab-sub">Visa, Mastercard, RuPay</span>
+      </button>
+      <button
+        type="button"
+        class="payment-tab {% if selected_payment_method == 'Net Banking' %}active{% endif %}"
+        data-method="Net Banking"
+        role="tab"
+        aria-selected="{% if selected_payment_method == 'Net Banking' %}true{% else %}false{% endif %}"
+      >
+        <span>Net Banking</span>
+        <span class="payment-tab-sub">All Major Indian Banks</span>
+      </button>
+    </div>
+
+    <form id="checkout-form" method="post" action="{% url 'booking:checkout' showtime.id %}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="seats" value="{{ seats_csv }}">
+      <input type="hidden" name="payment_method" id="payment-method-input" value="{{ selected_payment_method|default:'UPI' }}">
+
+      <!-- UPI Pane -->
+      <div class="payment-pane {% if selected_payment_method == 'UPI' %}active{% endif %}" data-method="UPI">
+        <div class="form-group">
+          <label class="form-label" for="upi-id-input">UPI ID / VPA</label>
+          <input
+            type="text"
+            id="upi-id-input"
+            name="upi_id"
+            class="form-input"
+            placeholder="e.g. name@upi or mobile@okicici"
+            value="{{ form_values.upi_id|default:'' }}"
+            autocomplete="off"
+          >
+          <div class="form-help">Enter your registered UPI handle or tap a provider below.</div>
+          <div class="upi-chips">
+            <button type="button" class="upi-chip" data-handle="@okicici">@okicici (GPay)</button>
+            <button type="button" class="upi-chip" data-handle="@ybl">@ybl (PhonePe)</button>
+            <button type="button" class="upi-chip" data-handle="@paytm">@paytm (Paytm)</button>
+            <button type="button" class="upi-chip" data-handle="@upi">@upi (BHIM)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Pane -->
+      <div class="payment-pane {% if selected_payment_method == 'Card' %}active{% endif %}" data-method="Card">
+        <div class="form-group">
+          <label class="form-label" for="card-name-input">Cardholder Name</label>
+          <input
+            type="text"
+            id="card-name-input"
+            name="card_name"
+            class="form-input"
+            placeholder="Name as printed on card"
+            value="{{ form_values.card_name|default:'' }}"
+            autocomplete="cc-name"
+          >
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="card-number-input">Card Number</label>
+          <input
+            type="text"
+            id="card-number-input"
+            name="card_number"
+            class="form-input"
+            placeholder="1234 5678 9012 3456"
+            inputmode="numeric"
+            maxlength="19"
+            value="{{ form_values.card_number|default:'' }}"
+            autocomplete="cc-number"
+          >
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label" for="card-expiry-input">Expiry Date</label>
+            <input
+              type="text"
+              id="card-expiry-input"
+              name="card_expiry"
+              class="form-input"
+              placeholder="MM/YY"
+              inputmode="numeric"
+              maxlength="5"
+              value="{{ form_values.card_expiry|default:'' }}"
+              autocomplete="cc-exp"
+            >
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="card-cvv-input">CVV</label>
+            <input
+              type="password"
+              id="card-cvv-input"
+              name="card_cvv"
+              class="form-input"
+              placeholder="123"
+              inputmode="numeric"
+              maxlength="4"
+              autocomplete="cc-csc"
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- Net Banking Pane -->
+      <div class="payment-pane {% if selected_payment_method == 'Net Banking' %}active{% endif %}" data-method="Net Banking">
+        <div class="form-group">
+          <span class="form-label">Select Your Bank</span>
+          <div class="bank-grid">
+            {% for bank in banks %}
+              <label class="bank-option">
+                <input
+                  type="radio"
+                  name="bank_name"
+                  value="{{ bank }}"
+                  {% if form_values.bank_name == bank %}checked{% elif not form_values.bank_name and forloop.first %}checked{% endif %}
+                >
+                <span>{{ bank }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" id="pay-now-btn" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 0.75rem;">
+        Pay &#8377;{{ total_amount|floatformat:2 }} &amp; Confirm Booking
+      </button>
+
+      <div class="security-note">
+        Simulated secure checkout &bull; No real money will be charged
+      </div>
+    </form>
+  </section>
+
+  <!-- Right Column: Order Summary -->
+  <aside class="checkout-card" aria-label="Order summary">
+    <h2 class="section-heading" style="font-size: 1.15rem; margin-bottom: 1rem;">Order Summary</h2>
+
+    <div class="checkout-movie-row">
+      {% if showtime.movie.display_poster_url %}
+        <img
+          src="{{ showtime.movie.display_poster_url }}"
+          alt="{{ showtime.movie.title }} poster"
+          class="checkout-movie-poster"
+        >
+      {% endif %}
+      <div>
+        <h3 style="margin: 0; font-size: 1.08rem; font-weight: 700;">{{ showtime.movie.title }}</h3>
+        <div style="color: var(--text-muted); font-size: 0.84rem; margin-top: 0.2rem;">
+          {{ showtime.movie.genre }} &bull; {{ showtime.movie.language }} &bull; {{ showtime.movie.duration_formatted }}
+        </div>
+      </div>
+    </div>
+
+    <div style="display: grid; gap: 0.85rem;">
+      <div>
+        <div class="detail-label">Theater</div>
+        <div class="detail-value" style="font-size: 0.96rem;">
+          {{ showtime.theater.name }} ({{ showtime.theater.city }})
+        </div>
+      </div>
+
+      <div>
+        <div class="detail-label">Date &amp; Showtime</div>
+        <div class="detail-value" style="font-size: 0.96rem;">
+          {{ showtime.show_date|date:"D, M d, Y" }} &bull; {{ showtime.show_time|time:"h:i A" }}
+        </div>
+      </div>
+
+      <div>
+        <div class="detail-label">Selected Seats ({{ seat_count }})</div>
+        <div class="seat-badges-row">
+          {% for seat in selected_seats %}
+            <span class="seat-badge">{{ seat }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="price-breakdown">
+      <div class="price-row">
+        <span>Tickets ({{ seat_count }} &times; &#8377;{{ showtime.ticket_price }})</span>
+        <span>&#8377;{{ ticket_subtotal|floatformat:2 }}</span>
+      </div>
+      <div class="price-row">
+        <span>Convenience Fee</span>
+        <span>&#8377;{{ convenience_fee|floatformat:2 }}</span>
+      </div>
+      <div class="price-row total">
+        <span>Total Amount</span>
+        <span style="color: var(--accent-red);">&#8377;{{ total_amount|floatformat:2 }}</span>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/checkout.js' %}"></script>
+{% endblock %}
